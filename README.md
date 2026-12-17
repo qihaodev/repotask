@@ -69,7 +69,7 @@ pnpm exec task workspace check
 在项目目录下创建 `repotask.config.ts`。以下示例适用于在 `package.json` 中声明了 `"type": "module"` 的 ESM 项目：
 
 ```ts
-import { defineConfig } from "repotask";
+import { defineConfig } from "@qihaodev/repotask";
 
 export default defineConfig({
   tasks: {

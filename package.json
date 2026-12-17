@@ -1,5 +1,5 @@
 {
-  "name": "repotask",
+  "name": "@qihaodev/repotask",
   "version": "0.1.0",
   "description": "Task runner for standalone projects and pnpm workspaces",
   "license": "MIT",
