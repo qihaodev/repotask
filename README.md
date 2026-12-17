@@ -58,10 +58,10 @@ pnpm exec task workspace check
 | 任务                             | 用途                                                        |
 | -------------------------------- | ----------------------------------------------------------- |
 | `typecheck`                      | 检查 TypeScript 类型                                        |
+| `vitest`                         | 使用 Vitest 运行一次非交互式测试                            |
 | `oxlint:check`、`oxlint:fix`     | 使用 Oxlint 检查或修复代码                                  |
 | `oxfmt:check`、`oxfmt:fix`       | 使用 Oxfmt 检查格式或将格式化结果写回文件（不含工作区子包） |
 | `prettier:check`、`prettier:fix` | 使用 Prettier 检查或调整代码格式                            |
-| `luacheck`                       | 使用 Lua Language Server 检查包含 `.luarc.json` 的项目      |
 | `stylua:check`、`stylua:fix`     | 使用 StyLua 检查或调整 Lua 代码格式                         |
 
 ## 注册自定义任务
