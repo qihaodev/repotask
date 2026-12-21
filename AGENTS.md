@@ -29,13 +29,13 @@
 
 执行程序代码相关任务前，必须阅读并遵循以下规范：
 
-- [编码规范](agents/rules/coding.md)
-- [注释规范](agents/rules/comments.md)
+- [编码规范](.agents/rules/coding.md)
+- [注释规范](.agents/rules/comments.md)
 
 执行特定任务前，还需阅读并遵循对应规范：
 
-- 设计或调整软件架构：[架构设计](agents/rules/architecture.md)
-- 重构现有程序代码：[代码重构](agents/rules/refactoring.md)
-- 评估测试需求、编写或维护测试：[测试策略](agents/rules/testing.md)
+- 设计或调整软件架构：[架构设计](.agents/rules/architecture.md)
+- 重构现有程序代码：[代码重构](.agents/rules/refactoring.md)
+- 评估测试需求、编写或维护测试：[测试策略](.agents/rules/testing.md)
 
 对于工程配置和构建脚本，遵循对应工具的原生约定和工程文档，不机械套用软件架构模式。
