@@ -1,10 +1,10 @@
 import { statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import * as v from "valibot";
 import { commandDefinition } from "../presets/common";
 import { TaskError } from "../src/errors";
 import type { ProjectContext } from "../src/project/context";
-import type { TaskCommand } from "../src/task/config";
 import type { TaskDefinition } from "../src/task/definition";
 
 function findConfig(context: ProjectContext): string | undefined {
@@ -19,42 +19,41 @@ function findConfig(context: ProjectContext): string | undefined {
   }
 }
 
-function record(value: unknown): value is Record<string, unknown> {
-  return (
+const plainObject = v.custom<Record<string, unknown>>(
+  (value) =>
     typeof value === "object" &&
     value !== null &&
-    Object.getPrototypeOf(value) === Object.prototype
-  );
-}
-
-function command(value: unknown): TaskCommand {
-  if (
-    !record(value) ||
-    typeof value.executable !== "string" ||
-    !value.executable.trim()
-  ) {
-    throw new Error("Expected a command with a non-empty executable");
-  }
-  const { executable, args, cwd, env } = value;
-  if (
-    args !== undefined &&
-    (!Array.isArray(args) || !args.every((arg) => typeof arg === "string"))
-  ) {
-    throw new Error("args must be an array of strings");
-  }
-  if (cwd !== undefined && typeof cwd !== "string")
-    throw new Error("cwd must be a string");
-  if (
-    env !== undefined &&
-    (!record(env) ||
-      !Object.values(env).every(
-        (item) => item === undefined || typeof item === "string",
-      ))
-  ) {
-    throw new Error("env must map names to strings or undefined");
-  }
-  return { executable, args, cwd, env: env as TaskCommand["env"] };
-}
+    Object.getPrototypeOf(value) === Object.prototype,
+);
+const configSchema = v.message(
+  v.pipe(plainObject, v.object({ tasks: plainObject })),
+  "Expected a default export with a tasks object",
+);
+const environmentValues = v.array(v.optional(v.string()));
+// Task environments must retain every own key, including "constructor".
+const environment = v.custom<Record<string, string | undefined>>(
+  (value) =>
+    v.is(plainObject, value) && v.is(environmentValues, Object.values(value)),
+  "env must map names to strings or undefined",
+);
+const executable = v.pipe(
+  v.string(),
+  v.check((value) => value.trim().length > 0),
+);
+const commandSchema = v.message(
+  v.pipe(
+    plainObject,
+    v.object({
+      executable,
+      args: v.optional(
+        v.message(v.array(v.string()), "args must be an array of strings"),
+      ),
+      cwd: v.optional(v.string("cwd must be a string")),
+      env: v.optional(environment),
+    }),
+  ),
+  "Expected a command with a non-empty executable",
+);
 
 function configError(file: string, cause: unknown): TaskError {
   return new TaskError(
@@ -69,15 +68,18 @@ export async function loadProjectTasks(
   const file = findConfig(context);
   if (!file) return [];
   try {
-    const config: unknown = (await import(pathToFileURL(file).href)).default;
-    if (!record(config) || !record(config.tasks))
-      throw new Error("Expected a default export with a tasks object");
-    return Object.entries(config.tasks).map(([id, task]): TaskDefinition => {
+    const { default: config } = await import(pathToFileURL(file).href);
+    const { tasks } = v.parse(configSchema, config);
+    return Object.entries(tasks).map(([id, task]): TaskDefinition => {
       if (!id.trim() || id.startsWith("-") || id.includes(","))
         throw new Error(`Invalid task ID "${id}"`);
       return commandDefinition(id, (ctx) => {
         try {
-          const spec = command(typeof task === "function" ? task(ctx) : task);
+          const spec = v.parse(
+            commandSchema,
+            typeof task === "function" ? task(ctx) : task,
+            { abortEarly: true },
+          );
           return {
             ...spec,
             args: spec.args ?? [],

@@ -6,18 +6,49 @@ import { expect, it, onTestFinished, vi } from "vitest";
 import { NestedEventClient } from "../src/ipc/client";
 import { NestedEventImporter } from "../src/ipc/importer";
 import { NestedEventServer } from "../src/ipc/server";
-import { PROTOCOL_VERSION, SOCKET_ENV, TOKEN_ENV } from "../src/ipc/protocol";
+import {
+  parseMessage,
+  PROTOCOL_VERSION,
+  SOCKET_ENV,
+  TOKEN_ENV,
+} from "../src/ipc/protocol";
 import { TaskStore, type WorkspaceFrame } from "../src/index";
 
 const command = { executable: "node", args: ["check.js"], cwd: process.cwd() };
+const childCommand = { id: "check", projectName: "web", runId: 1, command };
 const childStart = {
+  ...childCommand,
   type: "command-started",
-  id: "check",
-  projectName: "web",
-  runId: 1,
-  command,
   startedAt: 1,
 } as const;
+
+it("requires canonical Base64 and mutually exclusive exit codes and signals", () => {
+  const message = { version: PROTOCOL_VERSION, type: "event" };
+  function parse(event: unknown) {
+    return parseMessage(JSON.stringify({ ...message, event }));
+  }
+
+  const output = {
+    type: "command-output",
+    runId: 1,
+    sequence: 0,
+    stream: "stdout",
+    data: "YQ==",
+  };
+  expect(parse(output)).toMatchObject({ event: output });
+  expect(parse({ ...output, data: "YQ" })).toBeUndefined();
+
+  const finished = {
+    ...childCommand,
+    type: "command-finished",
+    durationMs: 1,
+    finishedAt: 2,
+    result: { status: "exited", exitCode: null, signal: "SIGTERM" },
+  };
+  expect(parse(finished)).toMatchObject({ event: finished });
+  const conflict = { ...finished.result, exitCode: 0 };
+  expect(parse({ ...finished, result: conflict })).toBeUndefined();
+});
 
 function parentStore() {
   const store = new TaskStore();
