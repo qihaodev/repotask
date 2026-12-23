@@ -28,6 +28,12 @@
     "prepack": "pnpm build",
     "prepare": "pnpm build && husky"
   },
+  "dependencies": {
+    "cli-truncate": "^6.2.1",
+    "string-width": "^8.3.0",
+    "valibot": "^1.6.0",
+    "wrap-ansi": "^10.0.2"
+  },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
