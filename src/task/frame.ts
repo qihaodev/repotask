@@ -15,7 +15,6 @@ export interface CommandFrame {
   readonly durationMs: number;
 }
 
-/** Aggregate result for an all-settled workspace package execution. */
 export interface WorkspaceFrame {
   readonly type: "workspace";
   readonly id: string;

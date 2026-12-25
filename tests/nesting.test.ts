@@ -112,6 +112,81 @@ it("drains nested events into the correct parent before releasing the socket dir
   expect(existsSync(dirname(path))).toBe(false);
 });
 
+it("keeps the package parent when relaying a nested workspace and its commands", async () => {
+  const { store, path, token } = await listen();
+  vi.stubEnv(SOCKET_ENV, path).stubEnv(TOKEN_ENV, token);
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+  });
+  const client = await NestedEventClient.connectFromEnvironment();
+  if (!client) throw new Error("Expected nested client");
+  const source = new TaskStore();
+  client.attach(source);
+  source.dispatch(childStart);
+  const workspace = { id: "workspace:build", script: "build", runId: -1 };
+  source.dispatch({
+    ...workspace,
+    type: "workspace-started",
+    parentRunId: 1,
+    packageCount: 1,
+    startedAt: 2,
+  });
+  source.dispatch({ ...childStart, id: "build", runId: -2, parentRunId: -1 });
+  source.dispatch({
+    ...childStart,
+    id: "typecheck",
+    runId: -3,
+    parentRunId: -2,
+  });
+  const frame = {
+    type: "command",
+    projectName: "web",
+    command,
+    output: [],
+    result: { status: "exited", exitCode: 0, signal: null },
+    durationMs: 1,
+  } as const;
+  const build = { ...frame, id: "build" };
+  source.dispatch({
+    type: "command-finished",
+    runId: -3,
+    finishedAt: 3,
+    frame: { ...frame, id: "typecheck" },
+  });
+  source.dispatch({
+    type: "command-finished",
+    runId: -2,
+    finishedAt: 4,
+    frame: build,
+  });
+  source.dispatch({
+    type: "workspace-finished",
+    runId: -1,
+    finishedAt: 5,
+    frame: {
+      type: "workspace",
+      id: workspace.id,
+      script: workspace.script,
+      packages: [build],
+      durationMs: 3,
+    },
+  });
+  source.dispatch({
+    type: "command-finished",
+    runId: 1,
+    finishedAt: 6,
+    frame: { ...frame, id: "check" },
+  });
+  await client.dispose();
+  const { nodes } = store.snapshot();
+  let parent = nodes.get(1);
+  for (const id of ["check", "workspace:build", "build", "typecheck"]) {
+    expect(parent?.children).toHaveLength(1);
+    parent = nodes.get(parent!.children[0]);
+    expect(parent).toMatchObject({ id, status: "succeeded" });
+  }
+});
+
 async function sendUnfinishedTask(path: string, token: string) {
   const socket = createConnection(path);
   onTestFinished(() => {

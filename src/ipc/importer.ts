@@ -66,15 +66,15 @@ export class NestedEventImporter {
       event.type === "command-started"
     ) {
       if (importedRunId !== undefined) return false;
-      const remoteParent =
-        event.type === "command-started" ? event.parentRunId : undefined;
+      const remoteParent = event.parentRunId;
       const parentId =
         remoteParent === undefined ? parentRunId : runIds.get(remoteParent);
       if (parentId === undefined) return false;
       const parent = this.store.snapshot().nodes.get(parentId);
       if (
         parent?.status !== "running" ||
-        parent.type !== (remoteParent === undefined ? "command" : "workspace")
+        (parent.type === "workspace" &&
+          (remoteParent === undefined || event.type !== "command-started"))
       )
         return false;
       if (

@@ -55,6 +55,7 @@ const eventSchema = v.variant("type", [
   v.object({
     type: v.literal("workspace-started"),
     ...workspace,
+    parentRunId: v.optional(integer),
     packageCount: count,
     startedAt: time,
   }),

@@ -7,7 +7,10 @@ import { TaskError, TaskFailedError } from "../src/errors";
 import { NestedEventClient } from "../src/ipc/client";
 import { NestedEventServer } from "../src/ipc/server";
 import { TaskRegistry } from "../src/task/registry";
-import { createRenderer } from "../src/rendering";
+import { createRenderer, type TaskRenderer } from "../src/rendering";
+import type { ProjectContext } from "../src/project/context";
+import type { TaskNode } from "../src/task/definition";
+import { executeCommand } from "../src/task/command";
 import { TaskRunner } from "../src/task/runner";
 import { TaskStore } from "../src/task/store";
 import { parseArguments } from "./arguments";
@@ -25,40 +28,53 @@ Examples:
 `;
 
 async function runTasks(
-  tasks: Parameters<TaskRunner["run"]>[0],
-  context: Parameters<TaskRunner["run"]>[1],
+  tasks: readonly TaskNode[],
+  context: ProjectContext,
 ): Promise<void> {
   const store = new TaskStore();
   const nestedClient = await NestedEventClient.connectFromEnvironment();
-  if (nestedClient) {
-    try {
-      nestedClient.attach(store);
-      await new TaskRunner(store).run(tasks, context);
-    } finally {
-      await nestedClient.dispose();
-    }
-    return;
-  }
-
-  const renderer = createRenderer();
-  const nestedServer = new NestedEventServer(store);
-  await nestedServer.start();
   try {
+    nestedClient?.attach(store);
+    await executeTasks(
+      tasks,
+      context,
+      store,
+      nestedClient ? undefined : createRenderer(),
+    );
+  } finally {
+    await nestedClient?.dispose();
+  }
+}
+
+async function executeTasks(
+  tasks: readonly TaskNode[],
+  context: ProjectContext,
+  store: TaskStore,
+  renderer?: TaskRenderer,
+): Promise<void> {
+  // Each workspace relays its descendants through its own package run IDs.
+  const server = tasks.some((task) => task.type === "workspace")
+    ? new NestedEventServer(store)
+    : undefined;
+  try {
+    await server?.start();
     try {
-      renderer.attach(store);
+      renderer?.attach(store);
     } catch (error) {
       console.error("Task renderer failed to attach:", error);
     }
-    await new TaskRunner(store, undefined, (parentRunId) =>
-      nestedServer.environment(parentRunId),
-    ).run(tasks, context);
+    const runner = new TaskRunner(store, {
+      execute: executeCommand,
+      nestedEnvironment: server?.environment.bind(server),
+    });
+    await runner.run(tasks, context);
   } finally {
     try {
-      await renderer.dispose();
+      await renderer?.dispose();
     } catch (error) {
       console.error("Task renderer failed to dispose:", error);
     } finally {
-      await nestedServer.dispose();
+      await server?.dispose();
     }
   }
 }
