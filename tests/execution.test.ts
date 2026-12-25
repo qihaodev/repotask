@@ -1,4 +1,6 @@
 import { expect, it, vi } from "vitest";
+import { PlainTreeRenderer } from "../src/rendering/renderers/plain";
+import { StdoutTerminal } from "../src/rendering/terminal";
 import {
   executeCommand,
   TaskFailedError,
@@ -58,6 +60,26 @@ it("records the failing command's exit code and stops before starting the next t
       result: { status: "exited", exitCode: 7 },
     },
   ]);
+});
+
+it("finishes a command and reports synchronous spawn errors in plain output", async () => {
+  const store = new TaskStore();
+  const terminal = new StdoutTerminal();
+  let output = "";
+  terminal.write = (text) => {
+    output += text;
+  };
+  new PlainTreeRenderer(terminal).attach(store);
+  await expect(
+    new TaskRunner(store).run([nodeTask("invalid", "bad\0argument")], context),
+  ).rejects.toBeInstanceOf(TaskFailedError);
+  const tree = store.snapshot();
+  const node = tree.nodes.get(tree.roots[0]);
+  expect(node).toMatchObject({
+    status: "failed",
+    result: { status: "spawn-error" },
+  });
+  expect(output).toMatch(/Failed to start: .+/);
 });
 
 it("keeps executing and notifying other observers when a subscriber fails", async () => {
