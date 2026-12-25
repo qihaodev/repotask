@@ -6,7 +6,14 @@
 
 ## 快速开始
 
-需要 **Node.js 24+** 和 **pnpm 10+**。从 GitHub 安装 RepoTask：
+需要 **Node.js 26+** 和 **pnpm 12+**。RepoTask 从 GitHub 源码构建，安装前在项目根目录的 `pnpm-workspace.yaml` 中允许该仓库执行构建脚本：
+
+```yaml
+allowBuilds:
+  "@qihaodev/repotask@git+https://github.com/qihaodev/repotask.git": true
+```
+
+然后安装 RepoTask：
 
 ```sh
 pnpm add -D github:qihaodev/repotask
