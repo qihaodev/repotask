@@ -75,7 +75,7 @@ export class InteractiveTreeRenderer implements TaskRenderer {
 
     this.cancelOutputRedraw();
     const view = this.view();
-    if (event.type === "workspace-started") {
+    if (event.type === "workspace-started" && event.parentRunId === undefined) {
       this.finishStandalone();
       this.clearDashboard();
       this.terminal.write(view.renderWorkspaceStart(event.id));
@@ -101,7 +101,11 @@ export class InteractiveTreeRenderer implements TaskRenderer {
         this.clearDashboard();
         this.terminal.write(view.renderStandaloneCommand(tree, node));
       }
-      if (node && parent?.type === "workspace") {
+      if (
+        node &&
+        parent?.type === "workspace" &&
+        parent.parentRunId === undefined
+      ) {
         this.clearDashboard();
         this.terminal.write(view.renderCompletedCommand(tree, node));
       }
@@ -109,7 +113,10 @@ export class InteractiveTreeRenderer implements TaskRenderer {
       return;
     }
 
-    if (event.type === "workspace-finished") {
+    if (
+      event.type === "workspace-finished" &&
+      tree.nodes.get(event.runId)?.parentRunId === undefined
+    ) {
       this.clearDashboard();
       const workspace = tree.nodes.get(event.runId);
       if (workspace)

@@ -1,5 +1,14 @@
+import { stripVTControlCharacters } from "node:util";
 import type { OutputChunk } from "../process/command";
 import type { TaskStateNode } from "../task/state";
+
+export function failureLabel({ result }: TaskStateNode): string {
+  if (!result) return "Failed";
+  if (result.status === "spawn-error")
+    return `Failed to start: ${stripVTControlCharacters(result.error.message)}`;
+  if (result.signal) return `Terminated by ${result.signal}`;
+  return `Exited with code ${result.exitCode ?? "unknown"}`;
+}
 
 export function duration(durationMs: number): string {
   return durationMs < 1000

@@ -42,6 +42,7 @@ function workspacePackages(
 
 export class NestedEventImporter {
   private readonly runIds = new Map<number, TaskRunId>();
+  private readonly nextSequence = new Map<TaskRunId, number>();
 
   public constructor(
     private readonly store: TaskStore,
@@ -65,15 +66,15 @@ export class NestedEventImporter {
       event.type === "command-started"
     ) {
       if (importedRunId !== undefined) return false;
-      const remoteParent =
-        event.type === "command-started" ? event.parentRunId : undefined;
+      const remoteParent = event.parentRunId;
       const parentId =
         remoteParent === undefined ? parentRunId : runIds.get(remoteParent);
       if (parentId === undefined) return false;
       const parent = this.store.snapshot().nodes.get(parentId);
       if (
         parent?.status !== "running" ||
-        parent.type !== (remoteParent === undefined ? "command" : "workspace")
+        (parent.type === "workspace" &&
+          (remoteParent === undefined || event.type !== "command-started"))
       )
         return false;
       if (
@@ -91,6 +92,7 @@ export class NestedEventImporter {
         this.store.dispatch({ ...event, runId: importedRunId, parentRunId });
         break;
       case "command-started":
+        this.nextSequence.set(importedRunId, 0);
         this.store.dispatch({
           ...event,
           runId: importedRunId,
@@ -98,13 +100,9 @@ export class NestedEventImporter {
         });
         break;
       case "command-output": {
-        const node = this.store.snapshot().nodes.get(importedRunId);
-        if (
-          node?.type !== "command" ||
-          node.status !== "running" ||
-          event.sequence !== node.output.length
-        )
+        if (event.sequence !== this.nextSequence.get(importedRunId))
           return false;
+        this.nextSequence.set(importedRunId, event.sequence + 1);
         this.store.dispatch({
           type: event.type,
           runId: importedRunId,
@@ -126,6 +124,7 @@ export class NestedEventImporter {
           !isDeepStrictEqual(node.command, event.command)
         )
           return false;
+        this.nextSequence.delete(importedRunId);
         this.store.dispatch({
           type: event.type,
           runId: importedRunId,

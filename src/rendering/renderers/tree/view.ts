@@ -5,6 +5,7 @@ import wrapAnsi from "wrap-ansi";
 import type { TaskStateNode, TaskStateTree } from "../../../task/state";
 import {
   duration,
+  failureLabel,
   outputLines,
   persistentOutput,
   safeOutputLine,
@@ -50,14 +51,6 @@ function packageStyle(tree: TaskStateTree, node: TaskStateNode): Style {
       : tree.nodes.get(node.parentRunId);
   const index = parent?.children.indexOf(node.runId) ?? 0;
   return PACKAGE_STYLES[index % PACKAGE_STYLES.length]!;
-}
-
-function failureLabel({ result }: TaskStateNode): string {
-  if (!result) return "Failed";
-  if (result.status === "spawn-error")
-    return `Failed to start: ${stripVTControlCharacters(result.error.message)}`;
-  if (result.signal) return `Terminated by ${result.signal}`;
-  return `Exited with code ${result.exitCode ?? "unknown"}`;
 }
 
 function commandResult(

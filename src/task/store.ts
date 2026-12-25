@@ -1,4 +1,5 @@
 import { TaskError } from "../errors";
+import type { OutputChunk } from "../process/command";
 import { frameSucceeded } from "./result";
 import type { TaskEvent, TaskRunId } from "./event";
 import type { TaskStateNode, TaskStateTree, TaskSubscriber } from "./state";
@@ -10,83 +11,54 @@ function reportSubscriberError(event: TaskEvent, error: unknown): void {
   );
 }
 
+type NodeFields = Omit<TaskStateNode, "output">;
+
+// Capture a fixed prefix without copying the entire log on every output event.
+function withOutput(
+  node: NodeFields,
+  chunks: readonly OutputChunk[],
+): TaskStateNode {
+  const length = chunks.length;
+  let snapshot: readonly OutputChunk[] | undefined;
+  return {
+    ...node,
+    get output() {
+      return (snapshot ??= chunks.slice(0, length));
+    },
+  };
+}
+
 /** Reduces immutable runtime facts into one observable task-state tree. */
 export class TaskStore {
   private readonly roots: TaskRunId[] = [];
   private readonly nodes = new Map<TaskRunId, TaskStateNode>();
+  private readonly runningCommands = new Map<
+    TaskRunId,
+    { node: NodeFields; chunks: OutputChunk[] }
+  >();
   private readonly subscribers = new Set<TaskSubscriber>();
 
   public dispatch(event: TaskEvent): void {
     switch (event.type) {
-      case "workspace-started": {
-        this.assertNew(event.runId);
-        this.nodes.set(event.runId, {
-          runId: event.runId,
-          parentRunId: event.parentRunId,
-          type: "workspace",
-          id: event.id,
-          script: event.script,
-          packageCount: event.packageCount,
-          status: "running",
-          children: [],
-          output: [],
-          startedAt: event.startedAt,
-        });
-        if (event.parentRunId === undefined) {
-          this.roots.push(event.runId);
-        } else {
-          const parent = this.node(event.parentRunId);
-          this.nodes.set(event.parentRunId, {
-            ...parent,
-            children: [...parent.children, event.runId],
-          });
-        }
-        break;
-      }
+      case "workspace-started":
       case "command-started": {
-        this.assertNew(event.runId);
-        this.nodes.set(event.runId, {
-          runId: event.runId,
-          parentRunId: event.parentRunId,
-          type: "command",
-          id: event.id,
-          projectName: event.projectName,
-          command: event.command,
+        const { type, ...fields } = event;
+        this.registerNode({
+          ...fields,
+          type: type === "workspace-started" ? "workspace" : "command",
           status: "running",
           children: [],
-          output: [],
-          startedAt: event.startedAt,
         });
-        if (event.parentRunId === undefined) {
-          this.roots.push(event.runId);
-        } else {
-          const parent = this.node(event.parentRunId);
-          this.nodes.set(event.parentRunId, {
-            ...parent,
-            children: [...parent.children, event.runId],
-          });
-        }
         break;
       }
       case "command-output": {
-        const node = this.node(event.runId);
-        this.nodes.set(event.runId, {
-          ...node,
-          output: [...node.output, event.chunk],
-        });
+        const command = this.runningCommands.get(event.runId);
+        if (!command) throw new TaskError(`No running command: ${event.runId}`);
+        command.chunks.push(event.chunk);
+        this.nodes.set(event.runId, withOutput(command.node, command.chunks));
         break;
       }
-      case "command-finished": {
-        const node = this.node(event.runId);
-        this.nodes.set(event.runId, {
-          ...node,
-          status: frameSucceeded(event.frame) ? "succeeded" : "failed",
-          finishedAt: event.finishedAt,
-          durationMs: event.frame.durationMs,
-          result: event.frame.result,
-        });
-        break;
-      }
+      case "command-finished":
       case "workspace-finished": {
         const node = this.node(event.runId);
         this.nodes.set(event.runId, {
@@ -94,11 +66,16 @@ export class TaskStore {
           status: frameSucceeded(event.frame) ? "succeeded" : "failed",
           finishedAt: event.finishedAt,
           durationMs: event.frame.durationMs,
+          ...(event.type === "command-finished" && {
+            result: event.frame.result,
+          }),
         });
+        this.runningCommands.delete(event.runId);
         break;
       }
     }
 
+    if (!this.subscribers.size) return;
     const snapshot = this.snapshot();
     for (const subscriber of this.subscribers) {
       try {
@@ -127,10 +104,26 @@ export class TaskStore {
     return () => this.subscribers.delete(subscriber);
   }
 
-  private assertNew(runId: TaskRunId): void {
-    if (this.nodes.has(runId)) {
+  private registerNode(node: NodeFields): void {
+    const { runId, parentRunId } = node;
+    if (this.nodes.has(runId))
       throw new TaskError(`Task run ID repeated: ${runId}`);
+    if (parentRunId === undefined) {
+      this.roots.push(runId);
+    } else {
+      const parent = this.node(parentRunId);
+      const children = [...parent.children, runId];
+      const command = this.runningCommands.get(parentRunId);
+      if (command) {
+        command.node = { ...command.node, children };
+        this.nodes.set(parentRunId, withOutput(command.node, command.chunks));
+      } else {
+        this.nodes.set(parentRunId, { ...parent, children });
+      }
     }
+    if (node.type === "command")
+      this.runningCommands.set(runId, { node, chunks: [] });
+    this.nodes.set(runId, { ...node, output: [] });
   }
 
   private node(runId: TaskRunId): TaskStateNode {

@@ -1,21 +1,20 @@
 import type { ProjectContext, WorkspaceProject } from "../project/context";
 import { TaskError, TaskFailedError } from "../errors";
-import { executeCommand } from "./command";
 import { frameSucceeded } from "./result";
-import { TaskStore } from "./store";
+import type { TaskStore } from "./store";
 import type { CommandSpec, OutputChunk } from "../process/command";
 import type { TaskNode, WorkspaceTask } from "./definition";
 import type { TaskRunId } from "./event";
 import type { CommandFrame, TaskFrame, WorkspaceFrame } from "./frame";
 
-type ExecuteCommand = (
+export type ExecuteCommand = (
   id: string,
   projectName: string,
   command: CommandSpec,
   observeOutput?: (chunk: OutputChunk) => void,
 ) => Promise<CommandFrame>;
 
-type NestedEnvironment = (
+export type NestedEnvironment = (
   parentRunId: TaskRunId,
 ) => Readonly<Record<string, string>>;
 
@@ -25,8 +24,10 @@ export class TaskRunner {
 
   public constructor(
     private readonly store: TaskStore,
-    private readonly execute: ExecuteCommand = executeCommand,
-    private readonly nestedEnvironment?: NestedEnvironment,
+    private readonly options: {
+      readonly execute: ExecuteCommand;
+      readonly nestedEnvironment?: NestedEnvironment;
+    },
   ) {}
 
   public async run(
@@ -66,8 +67,8 @@ export class TaskRunner {
       throw new TaskError("task workspace requires a pnpm-workspace.yaml file");
     const runId = this.allocateRunId();
     const startedAt = performance.now();
-    const packages = context.nestedProjects.filter(
-      (project) => project.scripts[task.script] !== undefined,
+    const packages = context.nestedProjects.filter((project) =>
+      Object.hasOwn(project.scripts, task.script),
     );
     this.store.dispatch({
       type: "workspace-started",
@@ -117,7 +118,7 @@ export class TaskRunner {
         executable: "pnpm",
         args: ["run", task.script, ...task.arguments],
         cwd: project.directory,
-        env: this.nestedEnvironment?.(runId),
+        env: this.options.nestedEnvironment?.(runId),
       },
     );
   }
@@ -138,9 +139,14 @@ export class TaskRunner {
       command,
       startedAt: performance.now(),
     });
-    const frame = await this.execute(id, projectName, command, (chunk) => {
-      this.store.dispatch({ type: "command-output", runId, chunk });
-    });
+    const frame = await this.options.execute(
+      id,
+      projectName,
+      command,
+      (chunk) => {
+        this.store.dispatch({ type: "command-output", runId, chunk });
+      },
+    );
     this.store.dispatch({
       type: "command-finished",
       runId,

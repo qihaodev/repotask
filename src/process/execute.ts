@@ -20,16 +20,23 @@ export async function executeProcess(
 
   const result = await new Promise<ProcessResult>((done) => {
     let spawnError: Error | undefined;
-    const child = spawn(command.executable, command.args, {
-      cwd: command.cwd,
-      env: {
-        ...process.env,
-        FORCE_COLOR: process.env.FORCE_COLOR ?? "1",
-        ...command.env,
-      },
-      shell: false,
-      stdio: ["inherit", "pipe", "pipe"],
-    });
+    let child;
+    try {
+      child = spawn(command.executable, command.args, {
+        cwd: command.cwd,
+        env: {
+          ...process.env,
+          FORCE_COLOR: process.env.FORCE_COLOR ?? "1",
+          ...command.env,
+        },
+        shell: false,
+        stdio: ["inherit", "pipe", "pipe"],
+      });
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      done({ status: "spawn-error", error });
+      return;
+    }
 
     child.stdout.on("data", (data: Uint8Array) => {
       const chunk: OutputChunk = {

@@ -8,6 +8,40 @@ import {
   type WorkspaceProject,
 } from "../src/index";
 
+it("skips inherited script names", async () => {
+  const directory = process.cwd();
+  const root = { name: "root", directory, relativeDirectory: ".", scripts: {} };
+  const context = createProjectContext(directory, directory, [
+    root,
+    {
+      ...root,
+      name: "web",
+      directory: join(directory, "web"),
+      relativeDirectory: "web",
+    },
+  ]);
+  const store = new TaskStore();
+  const runner = new TaskRunner(store, async () => {
+    throw new Error("Unexpected package execution");
+  });
+  await runner.run(
+    [
+      {
+        type: "workspace",
+        id: "workspace:constructor",
+        script: "constructor",
+        arguments: [],
+      },
+    ],
+    context,
+  );
+  const tree = store.snapshot();
+  expect(tree.nodes.get(tree.roots[0])).toMatchObject({
+    packageCount: 0,
+    status: "succeeded",
+  });
+});
+
 it("runs eligible descendants concurrently and waits for all results before reporting failure", async () => {
   const root = process.cwd();
   function project(

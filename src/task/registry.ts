@@ -2,7 +2,6 @@ import type { ProjectContext } from "../project/context";
 import { TaskError } from "../errors";
 import type { TaskDefinition, TaskNode } from "./definition";
 
-/** Resolves complete Task IDs into structural nodes without executing them. */
 export class TaskRegistry {
   private readonly definitions = new Map<string, TaskDefinition>();
 

@@ -1,4 +1,6 @@
 import { expect, it, vi } from "vitest";
+import { PlainTreeRenderer } from "../src/rendering/renderers/plain";
+import { StdoutTerminal } from "../src/rendering/terminal";
 import {
   executeCommand,
   TaskFailedError,
@@ -58,6 +60,56 @@ it("records the failing command's exit code and stops before starting the next t
       result: { status: "exited", exitCode: 7 },
     },
   ]);
+});
+
+it("finishes a command and reports synchronous spawn errors in plain output", async () => {
+  const store = new TaskStore();
+  const terminal = new StdoutTerminal();
+  let output = "";
+  terminal.write = (text) => {
+    output += text;
+  };
+  new PlainTreeRenderer(terminal).attach(store);
+  await expect(
+    new TaskRunner(store).run([nodeTask("invalid", "bad\0argument")], context),
+  ).rejects.toBeInstanceOf(TaskFailedError);
+  const tree = store.snapshot();
+  const node = tree.nodes.get(tree.roots[0]);
+  expect(node).toMatchObject({
+    status: "failed",
+    result: { status: "spawn-error" },
+  });
+  expect(output).toMatch(/Failed to start: .+/);
+});
+
+it("keeps earlier snapshots stable when more output arrives", async () => {
+  const store = new TaskStore();
+  const runner = new TaskRunner(
+    store,
+    async (id, projectName, command, observe) => {
+      const output = [0, 1].map((sequence) => ({
+        sequence,
+        stream: "stdout" as const,
+        data: Buffer.from(String(sequence)),
+      }));
+      observe?.(output[0]);
+      const before = store.snapshot();
+      observe?.(output[1]);
+      expect(before.nodes.get(before.roots[0])?.output).toEqual([output[0]]);
+      return {
+        type: "command",
+        id,
+        projectName,
+        command,
+        output,
+        durationMs: 1,
+        result: { status: "exited", exitCode: 0, signal: null },
+      };
+    },
+  );
+  await runner.run([nodeTask("log", "")], context);
+  const after = store.snapshot();
+  expect(after.nodes.get(after.roots[0])?.output).toHaveLength(2);
 });
 
 it("keeps executing and notifying other observers when a subscriber fails", async () => {
