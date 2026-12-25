@@ -66,8 +66,8 @@ export class TaskRunner {
       throw new TaskError("task workspace requires a pnpm-workspace.yaml file");
     const runId = this.allocateRunId();
     const startedAt = performance.now();
-    const packages = context.nestedProjects.filter(
-      (project) => project.scripts[task.script] !== undefined,
+    const packages = context.nestedProjects.filter((project) =>
+      Object.hasOwn(project.scripts, task.script),
     );
     this.store.dispatch({
       type: "workspace-started",
