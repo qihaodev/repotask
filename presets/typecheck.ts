@@ -9,6 +9,7 @@ export function typecheck(): TaskDefinition {
     args: [
       "exec",
       "tsc",
+      "--noEmit",
       "--project",
       resolve(context.project.directory, "tsconfig.json"),
     ],

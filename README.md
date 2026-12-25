@@ -49,14 +49,14 @@ pnpm exec task workspace check
 
 内置任务调用项目中已安装的工具，无需编写 RepoTask 配置。
 
-| 工具       | 任务                             | 用途                                    |
-| ---------- | -------------------------------- | --------------------------------------- |
-| TypeScript | `typecheck`                      | 使用当前包的 `tsconfig.json` 运行 `tsc` |
-| Vitest     | `vitest`                         | 运行一次测试，不进入监听模式            |
-| Oxlint     | `oxlint:check`、`oxlint:fix`     | 检查或修复代码                          |
-| Oxfmt      | `oxfmt:check`、`oxfmt:fix`       | 检查或格式化代码，不含工作区子包        |
-| Prettier   | `prettier:check`、`prettier:fix` | 检查或格式化代码                        |
-| StyLua     | `stylua:check`、`stylua:fix`     | 检查或格式化 Lua 代码                   |
+| 工具       | 任务                             | 用途                                             |
+| ---------- | -------------------------------- | ------------------------------------------------ |
+| TypeScript | `typecheck`                      | 使用当前包的 `tsconfig.json` 运行 `tsc --noEmit` |
+| Vitest     | `vitest`                         | 运行一次测试，不进入监听模式                     |
+| Oxlint     | `oxlint:check`、`oxlint:fix`     | 检查或修复代码                                   |
+| Oxfmt      | `oxfmt:check`、`oxfmt:fix`       | 检查或格式化代码，不含工作区子包                 |
+| Prettier   | `prettier:check`、`prettier:fix` | 检查或格式化代码                                 |
+| StyLua     | `stylua:check`、`stylua:fix`     | 检查或格式化 Lua 代码                            |
 
 ## 自定义任务
 
