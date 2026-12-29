@@ -1,14 +1,14 @@
-import type { TaskDefinition } from "../src/task/definition";
-import { commandDefinition, nestedPaths } from "./common";
+import type { TaskDefinition } from '../src/task/definition';
+import { commandDefinition, nestedPaths } from './common';
 
-export function oxfmt(mode: "check" | "fix"): TaskDefinition {
+export function oxfmt(mode: 'check' | 'fix'): TaskDefinition {
   return commandDefinition(`oxfmt:${mode}`, (context) => ({
-    executable: "pnpm",
+    executable: 'pnpm',
     args: [
-      "exec",
-      "oxfmt",
-      mode === "check" ? "--check" : "--write",
-      ".",
+      'exec',
+      'oxfmt',
+      mode === 'check' ? '--check' : '--write',
+      '.',
       ...nestedPaths(context).map((path) => `!${path}/**`),
     ],
     cwd: context.project.directory,

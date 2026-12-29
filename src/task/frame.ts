@@ -1,11 +1,7 @@
-import type {
-  CommandSpec,
-  OutputChunk,
-  ProcessResult,
-} from "../process/command";
+import type { CommandSpec, OutputChunk, ProcessResult } from '../process/command';
 /** Buffered result for one command process. */
 export interface CommandFrame {
-  readonly type: "command";
+  readonly type: 'command';
   readonly id: string;
   /** Project label displayed for a child workspace package. */
   readonly projectName: string;
@@ -16,7 +12,7 @@ export interface CommandFrame {
 }
 
 export interface WorkspaceFrame {
-  readonly type: "workspace";
+  readonly type: 'workspace';
   readonly id: string;
   readonly script: string;
   /** Package Frames in deterministic workspace discovery order. */

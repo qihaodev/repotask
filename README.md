@@ -15,7 +15,7 @@
 
 ```yaml
 allowBuilds:
-  "@qihaodev/repotask@git+https://github.com/qihaodev/repotask.git": true
+  '@qihaodev/repotask@git+https://github.com/qihaodev/repotask.git': true
 ```
 
 在已有 `package.json` 的项目中安装。若要将依赖添加到工作区根包，改用 `pnpm add -Dw`。
@@ -99,15 +99,15 @@ pnpm exec task workspace check
 > Node.js 直接执行配置文件，不做类型检查。只使用可信配置，避免需要编译转换的 TypeScript 语法。
 
 ```ts
-import { defineConfig } from "@qihaodev/repotask";
+import { defineConfig } from '@qihaodev/repotask';
 
 export default defineConfig({
   tasks: {
-    version: { executable: "node", args: ["--version"] },
+    version: { executable: 'node', args: ['--version'] },
     project(context) {
       return {
-        executable: "node",
-        args: ["-e", "console.log(process.argv[1])", context.project.name],
+        executable: 'node',
+        args: ['-e', 'console.log(process.argv[1])', context.project.name],
       };
     },
   },

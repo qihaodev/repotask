@@ -1,7 +1,7 @@
-import type { TaskEvent } from "../../../task/event";
-import type { TaskStateSource, TaskStateTree } from "../../../task/state";
-import type { TaskRenderer, Terminal } from "../../core";
-import { TreeView, type LiveOutputCache } from "./view";
+import type { TaskEvent } from '../../../task/event';
+import type { TaskStateSource, TaskStateTree } from '../../../task/state';
+import type { TaskRenderer, Terminal } from '../../core';
+import { TreeView, type LiveOutputCache } from './view';
 
 export interface InteractiveRendererOptions {
   readonly liveOutputLines?: number;
@@ -68,20 +68,20 @@ export class InteractiveTreeRenderer implements TaskRenderer {
   }
 
   private handleEvent(tree: TaskStateTree, event: TaskEvent): void {
-    if (event.type === "command-output") {
+    if (event.type === 'command-output') {
       this.scheduleOutputRedraw();
       return;
     }
 
     this.cancelOutputRedraw();
     const view = this.view();
-    if (event.type === "workspace-started" && event.parentRunId === undefined) {
+    if (event.type === 'workspace-started' && event.parentRunId === undefined) {
       this.finishStandalone();
       this.clearDashboard();
       this.terminal.write(view.renderWorkspaceStart(event.id));
       return;
     }
-    if (event.type === "command-started" && event.parentRunId === undefined) {
+    if (event.type === 'command-started' && event.parentRunId === undefined) {
       const node = tree.nodes.get(event.runId);
       if (node) {
         if (this.standaloneRunIds.length === 0) {
@@ -91,21 +91,14 @@ export class InteractiveTreeRenderer implements TaskRenderer {
         this.standaloneRunIds.push(node.runId);
       }
     }
-    if (event.type === "command-finished") {
+    if (event.type === 'command-finished') {
       const node = tree.nodes.get(event.runId);
-      const parent =
-        node?.parentRunId === undefined
-          ? undefined
-          : tree.nodes.get(node.parentRunId);
+      const parent = node?.parentRunId === undefined ? undefined : tree.nodes.get(node.parentRunId);
       if (node && node.parentRunId === undefined) {
         this.clearDashboard();
         this.terminal.write(view.renderStandaloneCommand(tree, node));
       }
-      if (
-        node &&
-        parent?.type === "workspace" &&
-        parent.parentRunId === undefined
-      ) {
+      if (node && parent?.type === 'workspace' && parent.parentRunId === undefined) {
         this.clearDashboard();
         this.terminal.write(view.renderCompletedCommand(tree, node));
       }
@@ -114,13 +107,12 @@ export class InteractiveTreeRenderer implements TaskRenderer {
     }
 
     if (
-      event.type === "workspace-finished" &&
+      event.type === 'workspace-finished' &&
       tree.nodes.get(event.runId)?.parentRunId === undefined
     ) {
       this.clearDashboard();
       const workspace = tree.nodes.get(event.runId);
-      if (workspace)
-        this.terminal.write(view.renderWorkspaceResult(tree, workspace));
+      if (workspace) this.terminal.write(view.renderWorkspaceResult(tree, workspace));
       return;
     }
 
@@ -135,7 +127,7 @@ export class InteractiveTreeRenderer implements TaskRenderer {
       return node ? [node] : [];
     });
     this.clearDashboard();
-    if (nodes.every((node) => node.status !== "running")) {
+    if (nodes.every((node) => node.status !== 'running')) {
       this.terminal.write(this.view().renderStandaloneResult(nodes));
     }
     this.standaloneRunIds = [];
@@ -154,11 +146,11 @@ export class InteractiveTreeRenderer implements TaskRenderer {
     try {
       this.redraw();
     } catch (error) {
-      console.error("Task renderer redraw failed:", error);
+      console.error('Task renderer redraw failed:', error);
       try {
         this.detach();
       } catch (cleanupError) {
-        console.error("Task renderer cleanup failed:", cleanupError);
+        console.error('Task renderer cleanup failed:', cleanupError);
       }
     }
   }
@@ -182,7 +174,7 @@ export class InteractiveTreeRenderer implements TaskRenderer {
     );
     this.clearDashboard();
     this.terminal.write(text);
-    this.renderedLineCount = text.split("\n").length - 1;
+    this.renderedLineCount = text.split('\n').length - 1;
   }
 
   private view(): TreeView {

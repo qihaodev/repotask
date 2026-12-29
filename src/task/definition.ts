@@ -1,15 +1,15 @@
-import type { ProjectContext } from "../project/context";
-import type { CommandSpec } from "../process/command";
+import type { ProjectContext } from '../project/context';
+import type { CommandSpec } from '../process/command';
 /** A Task node that owns one external process boundary. */
 export interface CommandTask {
-  readonly type: "command";
+  readonly type: 'command';
   readonly id: string;
   readonly command: CommandSpec;
 }
 
 /** A Task node that runs one package script across eligible child projects. */
 export interface WorkspaceTask {
-  readonly type: "workspace";
+  readonly type: 'workspace';
   readonly id: string;
   readonly script: string;
   /** Opaque arguments forwarded unchanged to every eligible package script. */
