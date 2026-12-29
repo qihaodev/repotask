@@ -1,5 +1,5 @@
-import { TaskError } from "../errors";
-import type { TaskStateSource } from "../task/state";
+import { TaskError } from '../errors';
+import type { TaskStateSource } from '../task/state';
 
 /** Terminal capabilities available to Renderer implementations. */
 export interface Terminal {

@@ -1,6 +1,6 @@
-import type { ProjectContext } from "../project/context";
-import { TaskError } from "../errors";
-import type { TaskDefinition, TaskNode } from "./definition";
+import type { ProjectContext } from '../project/context';
+import { TaskError } from '../errors';
+import type { TaskDefinition, TaskNode } from './definition';
 
 export class TaskRegistry {
   private readonly definitions = new Map<string, TaskDefinition>();
@@ -14,10 +14,7 @@ export class TaskRegistry {
     }
   }
 
-  public resolve(
-    taskIds: readonly string[],
-    context: ProjectContext,
-  ): readonly TaskNode[] {
+  public resolve(taskIds: readonly string[], context: ProjectContext): readonly TaskNode[] {
     return taskIds.map((taskId) => {
       const definition = this.definitions.get(taskId);
       if (!definition) {

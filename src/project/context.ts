@@ -1,5 +1,5 @@
-import { relative, resolve, sep } from "node:path";
-import { TaskError } from "../errors";
+import { relative, resolve, sep } from 'node:path';
+import { TaskError } from '../errors';
 /** A standalone package or a member of a pnpm workspace. */
 export interface WorkspaceProject {
   readonly name: string;
@@ -33,10 +33,7 @@ export interface ProjectContext {
 
 function contains(directory: string, candidate: string): boolean {
   const path = relative(directory, candidate);
-  return (
-    path === "" ||
-    (!path.startsWith(`..${sep}`) && path !== ".." && !path.startsWith(sep))
-  );
+  return path === '' || (!path.startsWith(`..${sep}`) && path !== '..' && !path.startsWith(sep));
 }
 
 /** Selects the deepest workspace project containing cwd and its child projects. */
@@ -48,19 +45,14 @@ export function createProjectContext(
   const absoluteCwd = resolve(cwd);
   const project = projects
     .filter(({ directory }) => contains(directory, absoluteCwd))
-    .toSorted(
-      (left, right) => right.directory.length - left.directory.length,
-    )[0];
+    .toSorted((left, right) => right.directory.length - left.directory.length)[0];
 
   if (!project) {
-    throw new TaskError(
-      `Current directory is not inside a workspace project: ${absoluteCwd}`,
-    );
+    throw new TaskError(`Current directory is not inside a workspace project: ${absoluteCwd}`);
   }
 
   const nestedProjects = projects.filter(
-    ({ directory }) =>
-      directory !== project.directory && contains(project.directory, directory),
+    ({ directory }) => directory !== project.directory && contains(project.directory, directory),
   );
 
   return {

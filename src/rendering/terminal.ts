@@ -1,4 +1,4 @@
-import type { Terminal } from "./core";
+import type { Terminal } from './core';
 
 class ProcessTerminal implements Terminal {
   public constructor(private readonly stream: NodeJS.WriteStream) {}
@@ -19,16 +19,16 @@ class ProcessTerminal implements Terminal {
 
   public clearLines(count: number): void {
     for (let index = 0; index < count; index += 1) {
-      this.stream.write("\u001B[1A\r\u001B[2K");
+      this.stream.write('\u001B[1A\r\u001B[2K');
     }
   }
 
   public hideCursor(): void {
-    this.stream.write("\u001B[?25l");
+    this.stream.write('\u001B[?25l');
   }
 
   public showCursor(): void {
-    this.stream.write("\u001B[?25h");
+    this.stream.write('\u001B[?25h');
   }
 }
 

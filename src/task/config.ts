@@ -1,9 +1,9 @@
-import type { CommandSpec } from "../process/command";
-import type { ProjectContext } from "../project/context";
+import type { CommandSpec } from '../process/command';
+import type { ProjectContext } from '../project/context';
 
 /** Commands default to the selected package directory and no arguments. */
-export type TaskCommand = Pick<CommandSpec, "executable"> &
-  Partial<Omit<CommandSpec, "executable">>;
+export type TaskCommand = Pick<CommandSpec, 'executable'> &
+  Partial<Omit<CommandSpec, 'executable'>>;
 
 export interface RepoTaskConfig {
   readonly tasks: Readonly<

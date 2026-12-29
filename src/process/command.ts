@@ -13,18 +13,18 @@ export interface OutputChunk {
   /** Monotonic callback order within one command execution. */
   readonly sequence: number;
   /** Original child pipe; rendering may use a different presentation stream. */
-  readonly stream: "stdout" | "stderr";
+  readonly stream: 'stdout' | 'stderr';
   readonly data: Uint8Array;
 }
 
 /** Terminal process outcome, including failures to create the child process. */
 export type ProcessResult =
   | {
-      readonly status: "exited";
+      readonly status: 'exited';
       readonly exitCode: number | null;
       readonly signal: NodeJS.Signals | null;
     }
   | {
-      readonly status: "spawn-error";
+      readonly status: 'spawn-error';
       readonly error: Error;
     };

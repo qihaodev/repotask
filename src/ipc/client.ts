@@ -1,13 +1,7 @@
-import { once } from "node:events";
-import { createConnection, type Socket } from "node:net";
-import type { TaskStore } from "../task/store";
-import {
-  SOCKET_ENV,
-  TOKEN_ENV,
-  PROTOCOL_VERSION,
-  encodeEvent,
-  type WireMessage,
-} from "./protocol";
+import { once } from 'node:events';
+import { createConnection, type Socket } from 'node:net';
+import type { TaskStore } from '../task/store';
+import { SOCKET_ENV, TOKEN_ENV, PROTOCOL_VERSION, encodeEvent, type WireMessage } from './protocol';
 function writeMessage(socket: Socket, message: WireMessage): void {
   socket.write(`${JSON.stringify(message)}\n`);
 }
@@ -17,36 +11,32 @@ export class NestedEventClient {
   private forwardingError?: Error;
 
   private readonly closed: Promise<void>;
-  private response = "";
+  private response = '';
   private disposal?: Promise<void>;
 
   private constructor(private readonly socket: Socket) {
-    this.closed = new Promise<void>((resolve) =>
-      socket.once("close", () => resolve()),
-    );
-    socket.on("error", (error) => {
+    this.closed = new Promise<void>((resolve) => socket.once('close', () => resolve()));
+    socket.on('error', (error) => {
       this.forwardingError ??= error;
       this.unsubscribe?.();
     });
-    socket.setEncoding("utf8");
-    socket.on("data", (chunk: string) => {
+    socket.setEncoding('utf8');
+    socket.on('data', (chunk: string) => {
       this.response += chunk;
-      if (!socket.writableEnded || !"drained\n".startsWith(this.response)) {
-        socket.destroy(new Error("Invalid nested Task acknowledgement"));
+      if (!socket.writableEnded || !'drained\n'.startsWith(this.response)) {
+        socket.destroy(new Error('Invalid nested Task acknowledgement'));
       }
     });
   }
 
-  public static async connectFromEnvironment(): Promise<
-    NestedEventClient | undefined
-  > {
+  public static async connectFromEnvironment(): Promise<NestedEventClient | undefined> {
     const socketPath = process.env[SOCKET_ENV];
     const token = process.env[TOKEN_ENV];
     if (!socketPath || !token) return undefined;
     const socket = createConnection(socketPath);
     const client = new NestedEventClient(socket);
-    await once(socket, "connect");
-    writeMessage(socket, { version: PROTOCOL_VERSION, type: "hello", token });
+    await once(socket, 'connect');
+    writeMessage(socket, { version: PROTOCOL_VERSION, type: 'hello', token });
     return client;
   }
 
@@ -56,14 +46,11 @@ export class NestedEventClient {
       try {
         writeMessage(this.socket, {
           version: PROTOCOL_VERSION,
-          type: "event",
+          type: 'event',
           event: encodeEvent(event),
         });
       } catch (cause) {
-        this.forwardingError = new Error(
-          "Nested Task event forwarding failed",
-          { cause },
-        );
+        this.forwardingError = new Error('Nested Task event forwarding failed', { cause });
         this.unsubscribe?.();
         this.socket.destroy();
       }
@@ -79,15 +66,13 @@ export class NestedEventClient {
     this.unsubscribe = undefined;
     if (!this.socket.destroyed) {
       this.socket.setTimeout(10_000, () =>
-        this.socket.destroy(new Error("Nested Task acknowledgement timed out")),
+        this.socket.destroy(new Error('Nested Task acknowledgement timed out')),
       );
       this.socket.end();
     }
     await this.closed;
     if (this.forwardingError) throw this.forwardingError;
-    if (this.response !== "drained\n")
-      throw new Error(
-        "Nested Task event connection closed before acknowledgement",
-      );
+    if (this.response !== 'drained\n')
+      throw new Error('Nested Task event connection closed before acknowledgement');
   }
 }

@@ -1,11 +1,11 @@
-import type { ProjectContext, WorkspaceProject } from "../project/context";
-import { TaskError, TaskFailedError } from "../errors";
-import { frameSucceeded } from "./result";
-import type { TaskStore } from "./store";
-import type { CommandSpec, OutputChunk } from "../process/command";
-import type { TaskNode, WorkspaceTask } from "./definition";
-import type { TaskRunId } from "./event";
-import type { CommandFrame, TaskFrame, WorkspaceFrame } from "./frame";
+import type { ProjectContext, WorkspaceProject } from '../project/context';
+import { TaskError, TaskFailedError } from '../errors';
+import { frameSucceeded } from './result';
+import type { TaskStore } from './store';
+import type { CommandSpec, OutputChunk } from '../process/command';
+import type { TaskNode, WorkspaceTask } from './definition';
+import type { TaskRunId } from './event';
+import type { CommandFrame, TaskFrame, WorkspaceFrame } from './frame';
 
 export type ExecuteCommand = (
   id: string,
@@ -14,9 +14,7 @@ export type ExecuteCommand = (
   observeOutput?: (chunk: OutputChunk) => void,
 ) => Promise<CommandFrame>;
 
-export type NestedEnvironment = (
-  parentRunId: TaskRunId,
-) => Readonly<Record<string, string>>;
+export type NestedEnvironment = (parentRunId: TaskRunId) => Readonly<Record<string, string>>;
 
 /** Executes tasks while publishing their live lifecycle into a TaskStore. */
 export class TaskRunner {
@@ -30,10 +28,7 @@ export class TaskRunner {
     },
   ) {}
 
-  public async run(
-    tasks: readonly TaskNode[],
-    context: ProjectContext,
-  ): Promise<void> {
+  public async run(tasks: readonly TaskNode[], context: ProjectContext): Promise<void> {
     for (const task of tasks) {
       // Top-level tasks intentionally execute in declaration order and fail fast.
       // oxlint-disable-next-line no-await-in-loop
@@ -44,11 +39,8 @@ export class TaskRunner {
     }
   }
 
-  private async runTask(
-    task: TaskNode,
-    context: ProjectContext,
-  ): Promise<TaskFrame> {
-    return task.type === "command"
+  private async runTask(task: TaskNode, context: ProjectContext): Promise<TaskFrame> {
+    return task.type === 'command'
       ? this.runCommand(
           this.allocateRunId(),
           undefined,
@@ -64,14 +56,14 @@ export class TaskRunner {
     context: ProjectContext,
   ): Promise<WorkspaceFrame> {
     if (!context.workspace)
-      throw new TaskError("task workspace requires a pnpm-workspace.yaml file");
+      throw new TaskError('task workspace requires a pnpm-workspace.yaml file');
     const runId = this.allocateRunId();
     const startedAt = performance.now();
     const packages = context.nestedProjects.filter((project) =>
       Object.hasOwn(project.scripts, task.script),
     );
     this.store.dispatch({
-      type: "workspace-started",
+      type: 'workspace-started',
       runId,
       id: task.id,
       script: task.script,
@@ -88,14 +80,14 @@ export class TaskRunner {
       ),
     );
     const frame: WorkspaceFrame = {
-      type: "workspace",
+      type: 'workspace',
       id: task.id,
       script: task.script,
       packages: frames,
       durationMs: performance.now() - startedAt,
     };
     this.store.dispatch({
-      type: "workspace-finished",
+      type: 'workspace-finished',
       runId,
       frame,
       finishedAt: performance.now(),
@@ -109,18 +101,12 @@ export class TaskRunner {
     parentRunId: TaskRunId,
     runId: TaskRunId,
   ): Promise<CommandFrame> {
-    return this.runCommand(
-      runId,
-      parentRunId,
-      `${project.name} ${task.script}`,
-      project.name,
-      {
-        executable: "pnpm",
-        args: ["run", task.script, ...task.arguments],
-        cwd: project.directory,
-        env: this.options.nestedEnvironment?.(runId),
-      },
-    );
+    return this.runCommand(runId, parentRunId, `${project.name} ${task.script}`, project.name, {
+      executable: 'pnpm',
+      args: ['run', task.script, ...task.arguments],
+      cwd: project.directory,
+      env: this.options.nestedEnvironment?.(runId),
+    });
   }
 
   private async runCommand(
@@ -131,7 +117,7 @@ export class TaskRunner {
     command: CommandSpec,
   ): Promise<CommandFrame> {
     this.store.dispatch({
-      type: "command-started",
+      type: 'command-started',
       runId,
       parentRunId,
       id,
@@ -139,16 +125,11 @@ export class TaskRunner {
       command,
       startedAt: performance.now(),
     });
-    const frame = await this.options.execute(
-      id,
-      projectName,
-      command,
-      (chunk) => {
-        this.store.dispatch({ type: "command-output", runId, chunk });
-      },
-    );
+    const frame = await this.options.execute(id, projectName, command, (chunk) => {
+      this.store.dispatch({ type: 'command-output', runId, chunk });
+    });
     this.store.dispatch({
-      type: "command-finished",
+      type: 'command-finished',
       runId,
       frame,
       finishedAt: performance.now(),

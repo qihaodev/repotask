@@ -1,20 +1,20 @@
-import { defineConfig } from "tsdown";
+import { defineConfig } from 'tsdown';
 
 export default defineConfig({
   entry: {
-    index: "src/index.ts",
-    cli: "cli/index.ts",
+    index: 'src/index.ts',
+    cli: 'cli/index.ts',
   },
-  format: "esm",
-  platform: "node",
-  target: "node26",
+  format: 'esm',
+  platform: 'node',
+  target: 'node26',
   fixedExtension: false,
   minify: true,
   dts: {
-    entry: ["src/index.ts"],
-    generator: "oxc",
+    entry: ['src/index.ts'],
+    generator: 'oxc',
   },
   outputOptions: {
-    chunkFileNames: "chunk-[hash].js",
+    chunkFileNames: 'chunk-[hash].js',
   },
 });

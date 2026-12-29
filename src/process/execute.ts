@@ -1,5 +1,5 @@
-import { spawn } from "node:child_process";
-import type { CommandSpec, OutputChunk, ProcessResult } from "./command";
+import { spawn } from 'node:child_process';
+import type { CommandSpec, OutputChunk, ProcessResult } from './command';
 
 /**
  * Runs one process without a shell and buffers observed stdout/stderr chunks.
@@ -26,45 +26,45 @@ export async function executeProcess(
         cwd: command.cwd,
         env: {
           ...process.env,
-          FORCE_COLOR: process.env.FORCE_COLOR ?? "1",
+          FORCE_COLOR: process.env.FORCE_COLOR ?? '1',
           ...command.env,
         },
         shell: false,
-        stdio: ["inherit", "pipe", "pipe"],
+        stdio: ['inherit', 'pipe', 'pipe'],
       });
     } catch (error) {
       if (!(error instanceof Error)) throw error;
-      done({ status: "spawn-error", error });
+      done({ status: 'spawn-error', error });
       return;
     }
 
-    child.stdout.on("data", (data: Uint8Array) => {
+    child.stdout.on('data', (data: Uint8Array) => {
       const chunk: OutputChunk = {
         sequence: sequence++,
-        stream: "stdout",
+        stream: 'stdout',
         data,
       };
       output.push(chunk);
       observeOutput(chunk);
     });
-    child.stderr.on("data", (data: Uint8Array) => {
+    child.stderr.on('data', (data: Uint8Array) => {
       const chunk: OutputChunk = {
         sequence: sequence++,
-        stream: "stderr",
+        stream: 'stderr',
         data,
       };
       output.push(chunk);
       observeOutput(chunk);
     });
-    child.once("error", (error) => {
+    child.once('error', (error) => {
       spawnError = error;
     });
-    child.once("close", (exitCode, signal) => {
+    child.once('close', (exitCode, signal) => {
       if (spawnError) {
-        done({ status: "spawn-error", error: spawnError });
+        done({ status: 'spawn-error', error: spawnError });
         return;
       }
-      done({ status: "exited", exitCode, signal });
+      done({ status: 'exited', exitCode, signal });
     });
   });
 

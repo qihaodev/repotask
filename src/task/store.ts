@@ -1,23 +1,17 @@
-import { TaskError } from "../errors";
-import type { OutputChunk } from "../process/command";
-import { frameSucceeded } from "./result";
-import type { TaskEvent, TaskRunId } from "./event";
-import type { TaskStateNode, TaskStateTree, TaskSubscriber } from "./state";
+import { TaskError } from '../errors';
+import type { OutputChunk } from '../process/command';
+import { frameSucceeded } from './result';
+import type { TaskEvent, TaskRunId } from './event';
+import type { TaskStateNode, TaskStateTree, TaskSubscriber } from './state';
 
 function reportSubscriberError(event: TaskEvent, error: unknown): void {
-  console.error(
-    `Task subscriber failed (${event.type}, run ${event.runId}):`,
-    error,
-  );
+  console.error(`Task subscriber failed (${event.type}, run ${event.runId}):`, error);
 }
 
-type NodeFields = Omit<TaskStateNode, "output">;
+type NodeFields = Omit<TaskStateNode, 'output'>;
 
 // Capture a fixed prefix without copying the entire log on every output event.
-function withOutput(
-  node: NodeFields,
-  chunks: readonly OutputChunk[],
-): TaskStateNode {
+function withOutput(node: NodeFields, chunks: readonly OutputChunk[]): TaskStateNode {
   const length = chunks.length;
   let snapshot: readonly OutputChunk[] | undefined;
   return {
@@ -40,33 +34,33 @@ export class TaskStore {
 
   public dispatch(event: TaskEvent): void {
     switch (event.type) {
-      case "workspace-started":
-      case "command-started": {
+      case 'workspace-started':
+      case 'command-started': {
         const { type, ...fields } = event;
         this.registerNode({
           ...fields,
-          type: type === "workspace-started" ? "workspace" : "command",
-          status: "running",
+          type: type === 'workspace-started' ? 'workspace' : 'command',
+          status: 'running',
           children: [],
         });
         break;
       }
-      case "command-output": {
+      case 'command-output': {
         const command = this.runningCommands.get(event.runId);
         if (!command) throw new TaskError(`No running command: ${event.runId}`);
         command.chunks.push(event.chunk);
         this.nodes.set(event.runId, withOutput(command.node, command.chunks));
         break;
       }
-      case "command-finished":
-      case "workspace-finished": {
+      case 'command-finished':
+      case 'workspace-finished': {
         const node = this.node(event.runId);
         this.nodes.set(event.runId, {
           ...node,
-          status: frameSucceeded(event.frame) ? "succeeded" : "failed",
+          status: frameSucceeded(event.frame) ? 'succeeded' : 'failed',
           finishedAt: event.finishedAt,
           durationMs: event.frame.durationMs,
-          ...(event.type === "command-finished" && {
+          ...(event.type === 'command-finished' && {
             result: event.frame.result,
           }),
         });
@@ -81,9 +75,7 @@ export class TaskStore {
       try {
         const pending: unknown = subscriber(snapshot, event);
         if (pending instanceof Promise) {
-          void pending.catch((error: unknown) =>
-            reportSubscriberError(event, error),
-          );
+          void pending.catch((error: unknown) => reportSubscriberError(event, error));
         }
       } catch (error) {
         reportSubscriberError(event, error);
@@ -106,8 +98,7 @@ export class TaskStore {
 
   private registerNode(node: NodeFields): void {
     const { runId, parentRunId } = node;
-    if (this.nodes.has(runId))
-      throw new TaskError(`Task run ID repeated: ${runId}`);
+    if (this.nodes.has(runId)) throw new TaskError(`Task run ID repeated: ${runId}`);
     if (parentRunId === undefined) {
       this.roots.push(runId);
     } else {
@@ -121,8 +112,7 @@ export class TaskStore {
         this.nodes.set(parentRunId, { ...parent, children });
       }
     }
-    if (node.type === "command")
-      this.runningCommands.set(runId, { node, chunks: [] });
+    if (node.type === 'command') this.runningCommands.set(runId, { node, chunks: [] });
     this.nodes.set(runId, { ...node, output: [] });
   }
 

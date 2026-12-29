@@ -1,15 +1,11 @@
-import type {
-  CommandSpec,
-  OutputChunk,
-  ProcessResult,
-} from "../process/command";
-import type { TaskRunId, TaskEvent } from "./event";
-export type TaskRunStatus = "running" | "succeeded" | "failed";
+import type { CommandSpec, OutputChunk, ProcessResult } from '../process/command';
+import type { TaskRunId, TaskEvent } from './event';
+export type TaskRunStatus = 'running' | 'succeeded' | 'failed';
 
 export interface TaskStateNode {
   readonly runId: TaskRunId;
   readonly parentRunId?: TaskRunId;
-  readonly type: "workspace" | "command";
+  readonly type: 'workspace' | 'command';
   readonly id: string;
   readonly projectName?: string;
   readonly command?: CommandSpec;
