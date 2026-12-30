@@ -4,7 +4,10 @@
 用 `task exec` 在包内依次执行任务，用 `task workspace` 在子包间并行运行同名脚本。
 在交互式终端里，可以从同一棵任务树查看进度、输出和失败位置。
 
-<img src="assets/showcase.gif" width="520" alt="先检查根包，再并行检查三个子包" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/showcase-dark.webp">
+  <img src="assets/showcase-light.webp" width="100%" alt="RepoTask 终端演示：api、shared 和 web 三个包并行执行，各包依次完成类型检查、代码检查和测试。">
+</picture>
 
 [快速开始](#快速开始) · [内置任务](#内置任务) · [工作区](#工作区) · [自定义任务](#自定义任务)
 
